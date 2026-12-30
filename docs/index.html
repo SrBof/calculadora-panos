@@ -64,7 +64,7 @@ const un=m=>m=='cm2'?'g/cm²':'g/m²';
 function calc(){
  const q=prods[s.sel],v=s.v,g=q?num(q.g)*(q.m=='cm2'?1:1e-4):0;
  const one=g*num(v.a)*num(v.b),pack=one*int(v.u),box=pack*int(v.p);
- $('rp').textContent=w(pack);$('rc').textContent=w(box);$('rt').textContent=w(box*int(v.c));
+ $('rp').textContent=w(pack);$('rc').textContent=w(box);const tot=box*int(v.c);$('rt').textContent=tot?f(tot/1000,3)+' kg':'—';
  $('un').textContent=one?'Cada paño pesa '+f(one,2)+' g. Peso neto, sin bolsa ni caja.':'Elige un producto y completa las medidas.';
  save()}
 function draw(){
