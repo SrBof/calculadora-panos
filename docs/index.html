@@ -29,12 +29,15 @@ label input{display:block;width:100%;font-size:20px;font-weight:600;color:var(--
 #res b{font-size:24px;font-variant-numeric:tabular-nums;text-align:right}
 #res div:first-child b{font-size:34px}
 p{font-size:14px;color:var(--mute);margin:8px 0}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 72px 88px 44px;gap:6px;margin-bottom:8px}
-.row>*{padding:8px}
+#login{display:grid;gap:10px;margin-top:24px}#pw{font-size:20px}#go{background:var(--on);color:var(--onink);font-weight:600}
 [hidden]{display:none!important}
 </style></head><body><main>
-<header><h1>Peso de paños</h1><button id="edit">Productos</button></header>
-<section id="calc">
+<header><h1>Peso de paños</h1><button id="lock" hidden>Bloquear</button></header>
+<form id="login" hidden>
+<label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password">
+<button id="go">Entrar</button><p id="msg" role="status"></p></form>
+<section id="calc" hidden>
+<p id="ej" hidden>Productos de ejemplo.</p>
 <div id="prods"></div>
 <div class="g">
 <label>Medida 1 (cm)<input id="a" inputmode="decimal" autocomplete="off"></label>
@@ -47,13 +50,10 @@ p{font-size:14px;color:var(--mute);margin:8px 0}
 <div><span>Pack</span><b id="rp"></b></div><div><span>Caja</span><b id="rc"></b></div><div><span>Total</span><b id="rt"></b></div></div>
 <p id="un"></p><p id="off"></p><button id="clr">Limpiar</button>
 </section>
-<section id="ed" hidden>
-<p>Nombre, gramaje y unidad. Se guarda solo en este teléfono.</p>
-<div id="rows"></div><button id="add">Agregar producto</button>
-</section>
 </main><script>{
-const $=i=>document.getElementById(i),F=['a','b','u','p','c'],K='panos1';
-let s={sel:2,v:{a:'30',b:'40',u:'50',p:'20',c:'10'},prods:[40,50,60,70,80,100].map(g=>({n:'Paño '+g,g:''+g,m:'m2'}))};
+const $=i=>document.getElementById(i),F=['a','b','u','p','c'],K='panos2',KK='panos-llave';
+let prods=[40,50,60,70,80,100].map(g=>({n:'Paño '+g,g:''+g,m:'m2'}));
+let s={sel:0,v:{a:'30',b:'40',u:'50',p:'20',c:'10'}};
 try{s=JSON.parse(localStorage.getItem(K))||s}catch{}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch{}};
 const num=t=>{t=(t||'').trim();if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(t)?+t:0};
@@ -62,26 +62,38 @@ const f=(x,d)=>x.toLocaleString('es-CL',{maximumFractionDigits:d});
 const w=g=>!g?'—':g<1000?f(g,1)+' g':f(g/1000,3)+' kg';
 const un=m=>m=='cm2'?'g/cm²':'g/m²';
 function calc(){
- const q=s.prods[s.sel],v=s.v,g=q?num(q.g)*(q.m=='cm2'?1:1e-4):0;
+ const q=prods[s.sel],v=s.v,g=q?num(q.g)*(q.m=='cm2'?1:1e-4):0;
  const one=g*num(v.a)*num(v.b),pack=one*int(v.u),box=pack*int(v.p);
  $('rp').textContent=w(pack);$('rc').textContent=w(box);$('rt').textContent=w(box*int(v.c));
  $('un').textContent=one?'Cada paño pesa '+f(one,2)+' g. Peso neto, sin bolsa ni caja.':'Elige un producto y completa las medidas.';
  save()}
 function draw(){
- $('prods').replaceChildren(...s.prods.map((q,i)=>{const b=document.createElement('button'),m=document.createElement('small');
+ $('prods').replaceChildren(...prods.map((q,i)=>{const b=document.createElement('button'),m=document.createElement('small');
  b.textContent=q.n||'Sin nombre';m.textContent=(q.g||'—')+' '+un(q.m);b.append(m);b.setAttribute('aria-pressed',i==s.sel);
  b.onclick=()=>{s.sel=i;draw()};return b}));calc()}
-function rows(){
- $('rows').replaceChildren(...s.prods.map((q,i)=>{const r=document.createElement('div');r.className='row';
- const inp=(k,l)=>{const e=document.createElement('input');e.value=q[k];e.ariaLabel=l;e.oninput=()=>{q[k]=e.value;save()};return e};
- const n=inp('n','Nombre'),g=inp('g','Gramaje');g.inputMode='decimal';
- const m=document.createElement('select');m.ariaLabel='Unidad';m.append(new Option('g/m²','m2'),new Option('g/cm²','cm2'));m.value=q.m;m.onchange=()=>{q.m=m.value;save()};
- const x=document.createElement('button');x.textContent='×';x.ariaLabel='Eliminar '+q.n;x.onclick=()=>{s.prods.splice(i,1);if(s.sel>i||s.sel>=s.prods.length)s.sel=Math.max(0,s.sel-1);save();rows()};
- r.append(n,g,m,x);return r}))}
 F.forEach(k=>{$(k).value=s.v[k];$(k).oninput=()=>{s.v[k]=$(k).value;calc()};$(k).onfocus=()=>$(k).select()});
 $('clr').onclick=()=>{F.forEach(k=>{$(k).value=s.v[k]=''});calc()};
-$('add').onclick=()=>{s.prods.push({n:'',g:'',m:'m2'});save();rows();$('rows').lastChild.firstChild.focus()};
-$('edit').onclick=()=>{const o=$('ed').hidden;$('ed').hidden=!o;$('calc').hidden=o;$('edit').textContent=o?'Listo':'Productos';o?rows():draw()};
-draw();
+const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=t=>Uint8Array.from(t.match(/../g),x=>parseInt(x,16));
+let d=null;
+async function derive(pw){
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFC')),'PBKDF2',false,['deriveBits']);
+ return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(d.sal),iterations:d.vueltas},k,256))}
+async function open_(raw){
+ const k=await crypto.subtle.importKey('raw',unhex(raw),'AES-GCM',false,['decrypt']);
+ prods=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.iv)},k,b64(d.datos))));
+ show()}
+function show(){if(s.sel>=prods.length)s.sel=0;$('login').hidden=true;$('calc').hidden=false;$('lock').hidden=!d;$('ej').hidden=!!d;draw()}
+$('login').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;$('msg').textContent='Abriendo…';
+ try{const raw=await derive($('pw').value);await open_(raw);try{localStorage.setItem(KK,raw)}catch{}$('pw').value='';$('msg').textContent=''}
+ catch{$('msg').textContent='Contraseña incorrecta.'}$('go').disabled=false};
+$('lock').onclick=()=>{try{localStorage.removeItem(KK)}catch{}location.reload()};
+(async()=>{
+ try{const x=await fetch('datos.json');if(!x.ok)throw 0;d=await x.json()}
+ catch{$('login').hidden=false;$('go').disabled=true;$('msg').textContent='No se pudieron cargar los productos. Abre la app con internet.';return}
+ if(!d)return show();
+ let raw;try{raw=localStorage.getItem(KK)}catch{}
+ if(raw)try{return await open_(raw)}catch{}
+ $('login').hidden=false})();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.ready.then(()=>{$('off').textContent='Lista para usar sin internet.'})}
 }</script></body></html>

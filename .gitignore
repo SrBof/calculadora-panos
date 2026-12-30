@@ -1,0 +1,6 @@
+*
+!.gitignore
+!publicar.py
+!publicar.cmd
+!docs/
+!docs/**
