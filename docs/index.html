@@ -27,7 +27,6 @@ label input{display:block;width:100%;font-size:20px;font-weight:600;color:var(--
 #res{background:var(--brand);color:#fff;border-radius:16px;padding:14px 18px;margin:16px 0 10px}
 #res div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0}
 #res b{font-size:24px;font-variant-numeric:tabular-nums;text-align:right}
-#res div:first-child b{font-size:34px}
 p{font-size:14px;color:var(--mute);margin:8px 0}
 #login{display:grid;gap:10px;margin-top:24px}#pw{font-size:20px}#go{background:var(--on);color:var(--onink);font-weight:600}
 [hidden]{display:none!important}
@@ -47,7 +46,7 @@ p{font-size:14px;color:var(--mute);margin:8px 0}
 <label>Cajas (opcional)<input id="c" inputmode="numeric" autocomplete="off"></label>
 </div>
 <div id="res" aria-live="polite">
-<div><span>Pack</span><b id="rp"></b></div><div><span>Caja</span><b id="rc"></b></div><div><span>Total</span><b id="rt"></b></div></div>
+<div><span>Peso de 1 pack</span><b id="rp"></b></div><div><span>Peso de 1 caja</span><b id="rc"></b></div><div><span>Peso total</span><b id="rt"></b></div></div>
 <p id="un"></p><p id="off"></p><button id="clr">Limpiar</button>
 </section>
 </main><script>{
@@ -59,12 +58,12 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch{}};
 const num=t=>{t=(t||'').trim();if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(t)?+t:0};
 const int=t=>/^\d+$/.test(t=(t||'').replace(/[.\s]/g,''))?+t:0;
 const f=(x,d)=>x.toLocaleString('es-CL',{maximumFractionDigits:d});
-const w=g=>!g?'—':g<1000?f(g,1)+' g':f(g/1000,3)+' kg';
+const w=g=>g?f(g/1000,4)+' kg':'—';
 const un=m=>m=='cm2'?'g/cm²':'g/m²';
 function calc(){
  const q=prods[s.sel],v=s.v,g=q?num(q.g)*(q.m=='cm2'?1:1e-4):0;
  const one=g*num(v.a)*num(v.b),pack=one*int(v.u),box=pack*int(v.p);
- $('rp').textContent=w(pack);$('rc').textContent=w(box);const tot=box*int(v.c);$('rt').textContent=tot?f(tot/1000,3)+' kg':'—';
+ $('rp').textContent=w(pack);$('rc').textContent=w(box);$('rt').textContent=w(box*int(v.c));
  $('un').textContent=one?'Cada paño pesa '+f(one,2)+' g. Peso neto, sin bolsa ni caja.':'Elige un producto y completa las medidas.';
  save()}
 function draw(){
